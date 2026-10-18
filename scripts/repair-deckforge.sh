@@ -6,8 +6,10 @@ python_bin="$project_dir/.venv/bin/python"
 deckforge_bin="$project_dir/.venv/bin/deckforge"
 log_dir="${XDG_DATA_HOME:-$HOME/.local/share}/deckforge/logs"
 
-if [[ ! -x "$deckforge_bin" || ! -x "$python_bin" ]]; then
-  echo "Ambiente .venv não encontrado. Crie-o e instale as dependências antes de executar." >&2
+# shellcheck source=lib/project-venv.sh
+source "$project_dir/scripts/lib/project-venv.sh"
+if ! ensure_project_venv "$project_dir"; then
+  echo "Não foi possível preparar o .venv. Veja a mensagem acima." >&2
   exit 2
 fi
 if ! command -v curl >/dev/null 2>&1; then

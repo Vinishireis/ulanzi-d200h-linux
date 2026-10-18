@@ -6,9 +6,12 @@ set -euo pipefail
 project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 unit_dir="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 
-if [[ -x "$project_dir/.venv/bin/deckforge" ]]; then
+# shellcheck source=lib/project-venv.sh
+source "$project_dir/scripts/lib/project-venv.sh"
+
+if [[ -d "$project_dir/.venv" ]] && ensure_project_venv "$project_dir"; then
   deckforge_bin="$project_dir/.venv/bin/deckforge"   # checkout de desenvolvimento (pip install -e)
-elif [[ -x "$HOME/.local/bin/deckforge" ]]; then
+elif [[ -x "$HOME/.local/bin/deckforge" ]] && "$HOME/.local/bin/deckforge" --help >/dev/null 2>&1; then
   deckforge_bin="$HOME/.local/bin/deckforge"         # ./scripts/install-user.sh
 else
   echo "DeckForge não está instalado: crie o .venv deste projeto (veja o README) ou rode ./scripts/install-user.sh." >&2
