@@ -2,6 +2,7 @@
 from __future__ import annotations
 import asyncio
 import os
+import pwd
 import time
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -145,6 +146,7 @@ class SettingsUpdate(BaseModel):
     log_keys: bool | None = None
     brightness: int | None = Field(default=None, ge=-1, le=100)
     online_editor: bool | None = None
+    display_name: str | None = Field(default=None, max_length=40)
 class IconUrl(BaseModel):
     url: str = Field(min_length=8, max_length=2048)
     kind: str = Field(default="icon", pattern=r"^(icon|background)$")
@@ -168,9 +170,19 @@ def hello():
     """What the hosted editor asks first: is DeckForge running here, and may it be used?"""
     return {"app": "deckforge", "version": __version__, "api": 1, "online_editor": store.settings()["online_editor"]}
 
+def local_user() -> dict[str, str]:
+    """Who the editor greets: the name set in Settings, else the account's full name (GECOS).
+
+    The name is empty when neither exists (the editor then greets without one);
+    the login is still given for the avatar's initial.
+    """
+    account = pwd.getpwuid(os.getuid())
+    name = store.settings()["display_name"].strip() or account.pw_gecos.split(",")[0].strip()
+    return {"login": account.pw_name, "name": name}
+
 @app.get("/api/status")
 def status():
-    return collect_status(store)
+    return {**collect_status(store), "user": local_user()}
 
 @app.get("/api/profiles")
 def profiles(): return store.profiles()
