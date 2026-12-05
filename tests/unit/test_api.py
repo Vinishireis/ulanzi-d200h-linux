@@ -1,5 +1,6 @@
 import isolation  # noqa: F401  (must precede deckforge imports)
 import asyncio
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -78,6 +79,11 @@ class PersistenceTests(unittest.TestCase):
         self.assertEqual(table["2_1"]["windows"], "Ctrl+Z")
 
 
+def account_of(login, gecos):
+    """The two fields of a pwd entry that local_user() reads."""
+    return SimpleNamespace(pw_name=login, pw_gecos=gecos)
+
+
 class StatusTests(unittest.TestCase):
     def test_stopped_daemon_is_never_reported_as_capturing(self):
         api.store.set_state("capture", {"state": "active", "message": "velho", "pid": 999999})
@@ -87,6 +93,16 @@ class StatusTests(unittest.TestCase):
         self.assertEqual(status["runtime"]["capture"]["state"], "stopped")
         self.assertIn("build", status)
 
+
+    def test_status_names_the_local_user(self):
+        account = account_of("ana", "Ana Souza,,,")
+        with patch("deckforge.status.discover", return_value=[]), patch("deckforge.api.pwd.getpwuid", return_value=account):
+            self.assertEqual(api.status()["user"], {"login": "ana", "name": "Ana Souza"})
+
+    def test_user_without_full_name_falls_back_to_the_login(self):
+        account = account_of("demo", "")
+        with patch("deckforge.status.discover", return_value=[]), patch("deckforge.api.pwd.getpwuid", return_value=account):
+            self.assertEqual(api.status()["user"], {"login": "demo", "name": "demo"})
 
 class FakeSocket:
     def __init__(self, close_after):
